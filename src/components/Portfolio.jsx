@@ -1,116 +1,136 @@
-import React, { useState, useEffect } from "react";
-import "./Portfolio.css";
-
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  FaGithub,
   FaEnvelope,
-  FaToggleOn,
-  FaToggleOff,
+  FaGithub,
+  FaLinkedin,
+  FaRegFileAlt,
 } from "react-icons/fa";
+import { SiCodechef, SiCodeforces, SiLeetcode } from "react-icons/si";
 
+import "./Portfolio.css";
 import {
-  SiCplusplus,
-  SiGo,
-  SiDart,
-  SiDjango,
-  SiDocker,
-  SiKubernetes,
-  SiExpress,
-  SiPostgresql,
-  SiMysql,
-  SiPython,
-  SiJavascript,
-  SiRedis,
-  SiLeetcode,
-  SiCodechef,
-  SiCodeforces,
-} from "react-icons/si";
+  achievements,
+  contactLinks,
+  education,
+  experience,
+  featuredProjects,
+  links,
+  nav,
+  otherProjects,
+  person,
+  skills,
+} from "../data/profile";
+
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function ProjectCard({ project, featured }) {
+  return (
+    <article className={`project-card${featured ? " featured" : ""}`}>
+      <h3 className="project-title">{project.title}</h3>
+
+      <ul className="tech-chips" aria-label="Tech stack">
+        {project.tech.map((t) => (
+          <li key={t} className="chip">
+            {t}
+          </li>
+        ))}
+      </ul>
+
+      <ul className="project-points">
+        {project.points.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
+
+      <a
+        className="project-link"
+        href={project.link}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        GitHub <span aria-hidden="true">↗</span>
+        <span className="sr-only">{` — ${project.title} (opens in a new tab)`}</span>
+      </a>
+    </article>
+  );
+}
 
 export default function Portfolio() {
-  const [activeSection, setActiveSection] = useState("WORK");
-  const [showQuote, setShowQuote] = useState(false);
+  const [activeSection, setActiveSection] = useState("EXPERIENCE");
+  const [copied, setCopied] = useState(false);
+  const [showCursor, setShowCursor] = useState(false);
+  const cursorRef = useRef(null);
+  const copyTimer = useRef(null);
 
-  /* ---------------- NAV ---------------- */
+  /* ---------------- NAVIGATION ---------------- */
 
-  const navItems = [
-    { id: "00", label: "WORK" },
-    { id: "01", label: "LINKEDIN" },
-    { id: "03", label: "CONTACT" },
-  ];
+  const handleNavClick = useCallback((item) => {
+    setActiveSection(item.label);
 
-  const externalLinks = {
-    WORK: "https://drive.google.com/file/d/1ebRcygO02D0hoRG2CXz5KuDzcCX3iPfH/view?usp=sharing",
-    LINKEDIN: "https://linkedin.com/in/ridhesh05",
-    CONTACT: "mailto:ridheshchauhan7@gmail.com",
-  };
+    const section = document.getElementById(item.target);
+    if (!section) return;
 
-  /* ---------------- PROJECTS ---------------- */
+    section.scrollIntoView({
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      block: "start",
+    });
+  }, []);
 
-  const projects = [
-    {
-      id: 1,
-      title: "Smart Personal Finance Advisor",
-      tech: "Django · Docker · ARIMA · Chart.js",
-      points: [
-        "ML-based financial analysis",
-        "Expense forecasting system",
-        "Auth + interactive dashboard",
-      ],
-      link: "https://github.com/Ridhesh05/FJ-BE-R2-Ridhesh-Chauhan-IIIT-Pune",
-    },
+  /* ---------------- COPY EMAIL ---------------- */
 
-    {
-      id: 2,
-      title: "Real-Time Chat System",
-      tech: "Node.js · Redis · TypeScript",
-      points: [
-        "WebSocket based messaging",
-        "One-to-one & group chat",
-        "Multi-server architecture",
-      ],
-      link: "https://github.com/Ridhesh05/Chat-App",
-    },
+  const copyEmail = useCallback(async () => {
+    let ok = false;
 
-    {
-      id: 3,
-      title: "Sentinel – Monitoring System",
-      tech: "Node.js · Redis · WebSockets · Docker",
-      points: [
-        "Handles 10k+ events/sec",
-        "Live alert dashboard",
-        "Containerized deployment",
-      ],
-      link: "https://github.com/Ridhesh05/Sentinel-AI-Task-Processor",
-    },
-  ];
-
-  /* ---------------- FUNCTIONS ---------------- */
-
-  const handleNavClick = (label) => {
-    setActiveSection(label);
-
-    if (externalLinks[label]) {
-      window.open(externalLinks[label], "_blank");
+    try {
+      await navigator.clipboard.writeText(person.email);
+      ok = true;
+    } catch {
+      // Clipboard API is unavailable or was blocked — fall back to a
+      // throwaway textarea so the button still does something useful.
+      const field = document.createElement("textarea");
+      field.value = person.email;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      field.remove();
     }
-  };
 
-  const copyEmail = () => {
-    navigator.clipboard.writeText("ridheshchauhan7@gmail.com");
-    alert("Email copied!");
-  };
+    if (!ok) return;
+
+    setCopied(true);
+    clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(false), 1800);
+  }, []);
+
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
 
   /* ---------------- CUSTOM CURSOR ---------------- */
 
   useEffect(() => {
-    const cursor = document.getElementById("cursor-dot");
+    // Pointless (and in the way) on touch screens.
+    if (window.matchMedia("(pointer: coarse)").matches) return undefined;
+
+    setShowCursor(true);
 
     const moveCursor = (e) => {
-      cursor.style.top = `${e.clientY}px`;
-      cursor.style.left = `${e.clientX}px`;
+      const dot = cursorRef.current;
+      if (!dot) return;
+      dot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
+      // Keep it hidden until the pointer first moves, so it never flashes
+      // in the top-left corner on load.
+      dot.style.opacity = "1";
     };
 
     window.addEventListener("mousemove", moveCursor);
-
     return () => window.removeEventListener("mousemove", moveCursor);
   }, []);
 
@@ -120,230 +140,244 @@ export default function Portfolio() {
     <div className="container">
       {/* ================= LEFT ================= */}
 
-      <div className="left-section">
-
-        {/* Toggle Quote */}
-
-        <div style={{ marginBottom: "20px", display: "flex", gap: "10px" }}>
-          <div
-            onClick={() => setShowQuote(!showQuote)}
-            style={{ cursor: "pointer", fontSize: "1.5rem" }}
-          >
-            {showQuote ? (
-              <FaToggleOn color="#38bdf8" />
-            ) : (
-              <FaToggleOff color="#888" />
-            )}
-          </div>
-
-          {showQuote && (
-            <span className="fade-in" style={{ fontStyle: "italic" }}>
-              "Dark theme, bright ideas"
-            </span>
-          )}
-        </div>
-
-        {/* Hero */}
-
-        <div>
-
-          <div className="hero-sub">
-            <span className="role"><span role="img" aria-label="rocket">🚀</span> Backend & Cloud Engineer</span>
-            <span className="status">
-              Open to Internships & Full-Time Roles
-            </span>
-          </div>
+      <header className="left-section">
+        <div className="hero">
+          <p className="role">{person.role}</p>
+          <p className="status">{person.status}</p>
 
           <h1 className="title">
-            Hello, I'm <br /> Ridhesh Chauhan
+            Hello, I&apos;m <br /> {person.name}
           </h1>
 
           <div className="intro-text">
             <p>
-              Final-year <strong>Computer Science</strong> student specializing
-              in <strong> backend systems</strong>,{" "}
-              <strong>cloud infrastructure</strong>, and{" "}
-              <strong>scalable applications</strong>.
+              2026 <strong>B.Tech CSE</strong> graduate (IIIT Pune). Backend
+              developer with ~1 year at <strong>Wiingy</strong> building
+              notification, VoIP call dispatch, CRM, and event pipelines on{" "}
+              <strong>Node.js</strong>, <strong>TypeScript</strong>,{" "}
+              <strong>MySQL</strong>, <strong>Redis</strong>,{" "}
+              <strong>BullMQ</strong> and <strong>AWS</strong>.
             </p>
-
             <p>
-              Experienced with <strong>Django</strong>,{" "}
-              <strong>Node.js</strong>, <strong>React</strong>,{" "}
-              <strong>Docker</strong>, <strong>Kubernetes</strong>, and{" "}
-              <strong>Redis</strong>.
+              Interested in distributed systems and AI-backed backends.
             </p>
-
-            <p>
-              Passionate about building{" "}
-              <strong>high-performance systems</strong>.
+            <p className="location">
+              <span aria-hidden="true">📍</span> {person.location}
             </p>
           </div>
-
-          {/* Quick Stats */}
-
-
         </div>
 
-        {/* NAV */}
+        <nav className="nav" aria-label="Section navigation">
+          <ul>
+            {nav.map((item) => (
+              <li key={item.id} className="nav-item">
+                <span className="nav-id" aria-hidden="true">
+                  {item.id}
+                </span>
+                <span className="nav-line" aria-hidden="true" />
 
-        <div className="nav">
-          {navItems.map((item) => (
-            <div key={item.id} className="nav-item">
-
-              <span className="nav-id">{item.id}</span>
-
-              <span className="nav-line"></span>
-
-              <span
-                className={`nav-label ${activeSection === item.label ? "active" : ""
-                  }`}
-                onClick={() => handleNavClick(item.label)}
-              >
-                {item.label}
-              </span>
-
-            </div>
-          ))}
-        </div>
-
-        {/* SOCIAL */}
+                {item.type === "external" ? (
+                  <a
+                    className="nav-label"
+                    href={item.target}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {item.label}
+                    <span className="sr-only"> (opens the PDF in a new tab)</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className={`nav-label${
+                      activeSection === item.label ? " active" : ""
+                    }`}
+                    onClick={() => handleNavClick(item)}
+                  >
+                    {item.label}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <div className="link-icons-row">
-
-          <a href="https://github.com/Ridhesh05" target="_blank" rel="noopener noreferrer">
-            <FaGithub className="icon" /> GitHub
+          <a href={links.github} target="_blank" rel="noopener noreferrer">
+            <FaGithub className="icon" aria-hidden="true" /> GitHub
           </a>
-
-          <a href="mailto:ridheshchauhan7@gmail.com">
-            <FaEnvelope className="icon" /> Email
+          <a href={links.linkedin} target="_blank" rel="noopener noreferrer">
+            <FaLinkedin className="icon" aria-hidden="true" /> LinkedIn
           </a>
-
-          <a href="https://leetcode.com/u/_Ridhesh_0529/" target="_blank" rel="noopener noreferrer">
-            <SiLeetcode className="icon" /> LeetCode
+          <a href={`mailto:${person.email}`}>
+            <FaEnvelope className="icon" aria-hidden="true" /> Email
           </a>
-
-          <a href="https://www.codechef.com/users/ridhesh" target="_blank" rel="noopener noreferrer">
-            <SiCodechef className="icon" /> CodeChef
+          <a href={links.leetcode} target="_blank" rel="noopener noreferrer">
+            <SiLeetcode className="icon" aria-hidden="true" /> LeetCode
           </a>
-
-          <a href="https://codeforces.com/profile/rc07" target="_blank" rel="noopener noreferrer">
-            <SiCodeforces className="icon" /> Codeforces
+          <a href={links.codechef} target="_blank" rel="noopener noreferrer">
+            <SiCodechef className="icon" aria-hidden="true" /> CodeChef
           </a>
-
+          <a href={links.codeforces} target="_blank" rel="noopener noreferrer">
+            <SiCodeforces className="icon" aria-hidden="true" /> Codeforces
+          </a>
+          <a href={person.resumeUrl} target="_blank" rel="noopener noreferrer">
+            <FaRegFileAlt className="icon" aria-hidden="true" /> Resume
+          </a>
         </div>
-
-      </div>
+      </header>
 
       {/* ================= RIGHT ================= */}
 
-      <div className="right-section">
+      <main className="right-section">
+        {/* EXPERIENCE */}
+
+        <section id="experience" aria-labelledby="experience-heading">
+          <h2 id="experience-heading" className="section-title">
+            Experience
+          </h2>
+
+          {experience.map((job) => (
+            <article key={job.id} className="experience-card">
+              <div className="experience-head">
+                <h3>
+                  {job.company}{" "}
+                  <span className="company-note">({job.companyNote})</span>
+                </h3>
+                <p className="experience-meta">
+                  {job.title} · {job.type}
+                </p>
+                <p className="experience-meta dim">
+                  {job.period} · {job.location}
+                </p>
+              </div>
+
+              <ul className="project-points">
+                {job.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </section>
 
         {/* PROJECTS */}
 
-        <h2 className="projects-title">Projects</h2>
+        <section id="projects" aria-labelledby="projects-heading">
+          <h2 id="projects-heading" className="section-title">
+            Projects
+          </h2>
 
-        <div className="projects-list">
+          <div className="projects-featured">
+            {featuredProjects.map((project) => (
+              <ProjectCard key={project.id} project={project} featured />
+            ))}
+          </div>
 
-          {projects.map((project) => (
-            <div
-              key={project.id}
-              className="project-card"
-              title="Tap to open project"
-              onClick={() => window.open(project.link, "_blank")}
-            >
+          <h3 className="subsection-title">Other projects</h3>
 
-              <div className="project-head">
-                <h3>{project.title}</h3>
-                <p className="tech">{project.tech}</p>
-              </div>
-
-              <div className="project-details">
-                <ul>
-                  {project.points.map((p, i) => (
-                    <li key={i}>{p}</li>
-                  ))}
-                </ul>
-              </div>
-
-            </div>
-          ))}
-
-        </div>
+          <div className="projects-other">
+            {otherProjects.map((project) => (
+              <ProjectCard key={project.id} project={project} />
+            ))}
+          </div>
+        </section>
 
         {/* SKILLS */}
 
-        <div className="skills">
+        <section id="skills" aria-labelledby="skills-heading">
+          <h2 id="skills-heading" className="section-title">
+            Skills
+          </h2>
 
-          <h2 className="skills-title">Skills & Tools</h2>
-
-          <div className="skills-icons">
-
-            <SiCplusplus />
-            <SiPython />
-            <SiJavascript />
-            <SiGo />
-            <SiDart />
-            <SiDjango />
-            <SiExpress />
-            <SiDocker />
-            <SiRedis />
-            <SiKubernetes />
-            <SiPostgresql />
-            <SiMysql />
-
+          <div className="skills-grid">
+            {skills.map((group) => (
+              <div key={group.group} className="skill-group">
+                <h3 className="skill-group-title">{group.group}</h3>
+                <ul className="tech-chips">
+                  {group.items.map((item) => (
+                    <li key={item} className="chip">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
+        </section>
 
-        </div>
+        {/* ACHIEVEMENTS */}
 
-        {/* LEETCODE */}
+        <section id="achievements" aria-labelledby="achievements-heading">
+          <h2 id="achievements-heading" className="section-title">
+            Achievements
+          </h2>
 
-        <div className="leetcode-stats-card">
+          <ul className="achievements-list">
+            {achievements.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
 
-          <div className="leetcode-stats-title">LeetCode Stats</div>
+        {/* EDUCATION */}
 
-          <div className="leetcode-stats-divider"></div>
+        <section id="education" aria-labelledby="education-heading">
+          <h2 id="education-heading" className="section-title">
+            Education
+          </h2>
 
-          <div className="leetcode-stats-line">
-            <span role="img" aria-label="brain">🧠</span> 1000+ Problems Solved
-          </div>
-
-          <div className="leetcode-stats-line">
-            <span role="img" aria-label="fire">🔥</span> Top 2.65% Global
-          </div>
-
-          <div className="leetcode-stats-line">
-            <span role="img" aria-label="medal">🥇</span> 338 Easy | 564 Medium | 99 Hard
-          </div>
-
-        </div>
+          {education.map((item) => (
+            <div key={item.id} className="education-card">
+              <h3>{item.degree}</h3>
+              <p className="experience-meta">
+                {item.school} · {item.period}
+              </p>
+            </div>
+          ))}
+        </section>
 
         {/* CONTACT */}
 
-        <div className="contact-box">
+        <section id="contact" aria-labelledby="contact-heading">
+          <h2 id="contact-heading" className="section-title">
+            Contact
+          </h2>
 
-          <h2>Contact Me</h2>
+          <div className="contact-box">
+            <p className="contact-row">
+              <span aria-hidden="true">📧</span>
+              <a href={`mailto:${person.email}`}>{person.email}</a>
+              <button type="button" onClick={copyEmail} className="copy-btn">
+                Copy
+              </button>
+              <span
+                className={`copy-toast${copied ? " visible" : ""}`}
+                role="status"
+                aria-live="polite"
+              >
+                {copied ? "Copied" : ""}
+              </span>
+            </p>
 
-          <p>
-            <span role="img" aria-label="email">📧</span> ridheshchauhan7@gmail.com
-            <button onClick={copyEmail} className="copy-btn">
-              Copy
-            </button>
-          </p>
+            {contactLinks.map((item) => (
+              <p key={item.href} className="contact-row">
+                <span aria-hidden="true">🔗</span>
+                <a href={item.href} target="_blank" rel="noopener noreferrer">
+                  {item.label}
+                  <span className="contact-url"> — {item.text}</span>
+                </a>
+              </p>
+            ))}
 
-          <p><span role="img" aria-label="Briefcase">💼</span> linkedin.com/in/ridhesh05</p>
+            <p className="contact-row">
+              <span aria-hidden="true">📍</span> {person.location}
+            </p>
+          </div>
+        </section>
+      </main>
 
-          <p><span role="img" aria-label="Octopus">🐙</span> github.com/Ridhesh05</p>
-
-          <p><span role="img" aria-label="Location">📍</span> Pune, India</p>
-
-        </div>
-
-      </div>
-
-      {/* CURSOR */}
-
-      <div className="cursor-dot" id="cursor-dot"></div>
-
+      {showCursor && <div className="cursor-dot" ref={cursorRef} aria-hidden="true" />}
     </div>
   );
 }
