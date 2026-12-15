@@ -9,6 +9,7 @@ import {
   education,
   experience,
   featuredProjects,
+  highlight,
   links,
   nav,
   otherProjects,
@@ -292,6 +293,17 @@ export default function Portfolio() {
       {/* ================= CONTENT ================= */}
 
       <main className="content">
+        {/* OPENING STATEMENT */}
+
+        <aside className="highlight">
+          <p className="highlight-label">{highlight.label}</p>
+          {highlight.lines.map((line) => (
+            <p key={line} className="highlight-line">
+              <Metric>{line}</Metric>
+            </p>
+          ))}
+        </aside>
+
         {/* EXPERIENCE */}
 
         <section id="experience" aria-labelledby="experience-heading">
