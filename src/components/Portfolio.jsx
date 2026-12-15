@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  FaEnvelope,
-  FaGithub,
-  FaLinkedin,
-  FaRegFileAlt,
-} from "react-icons/fa";
+import { FaEnvelope, FaGithub, FaLinkedin } from "react-icons/fa";
 import { SiCodechef, SiLeetcode } from "react-icons/si";
 
 import "./Portfolio.css";
@@ -14,6 +9,7 @@ import {
   education,
   experience,
   featuredProjects,
+  highlight,
   links,
   nav,
   otherProjects,
@@ -25,27 +21,62 @@ const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function ProjectCard({ project, featured }) {
+/**
+ * Highlights standalone figures (68.2K+, 75%, 3,950+, 14 …) without touching
+ * numbers that are part of a word: BM25, bge-m3, p95, Stage-2, 5-step.
+ */
+const METRIC = /(?<![\w-])(\d[\d,]*(?:\.\d+)?(?:K\+|\+|%)?)(?![\w-])/g;
+const YEAR = /^(?:19|20)\d{2}$/;
+
+function Metric({ children }) {
+  const parts = children.split(METRIC);
+
+  return parts.map((part, i) => {
+    if (i % 2 === 0) return part;
+
+    // Calendar years and the tail of a range ("2024–25") are not figures
+    // worth shouting about; highlighting them only dilutes the real ones.
+    const followsDash = /[–—-]\s*$/.test(parts[i - 1] || "");
+    if (YEAR.test(part) || followsDash) return part;
+
+    return (
+      <b key={i} className="metric">
+        {part}
+      </b>
+    );
+  });
+}
+
+function SectionHeading({ id, children }) {
   return (
-    <article className={`project-card${featured ? " featured" : ""}`}>
+    <h2 id={id} className="section-heading">
+      <span>{children}</span>
+      <i aria-hidden="true" />
+    </h2>
+  );
+}
+
+function Project({ project, featured }) {
+  return (
+    <article className={`project${featured ? " project-featured" : ""}`}>
       <h3 className="project-title">{project.title}</h3>
 
-      <ul className="tech-chips" aria-label="Tech stack">
+      <ul className="stack" aria-label="Tech stack">
         {project.tech.map((t) => (
-          <li key={t} className="chip">
-            {t}
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
+
+      <ul className="bullets">
+        {project.points.map((point) => (
+          <li key={point}>
+            <Metric>{point}</Metric>
           </li>
         ))}
       </ul>
 
-      <ul className="project-points">
-        {project.points.map((point) => (
-          <li key={point}>{point}</li>
-        ))}
-      </ul>
-
       <a
-        className="project-link"
+        className="inline-link"
         href={project.link}
         target="_blank"
         rel="noopener noreferrer"
@@ -78,6 +109,48 @@ export default function Portfolio() {
     });
   }, []);
 
+  /* Keep the nav in step with whichever section is on screen. */
+  useEffect(() => {
+    const targets = nav
+      .filter((i) => i.type === "scroll")
+      .map((i) => ({ label: i.label, el: document.getElementById(i.target) }))
+      .filter((t) => t.el);
+
+    if (!targets.length) return undefined;
+
+    let frame = 0;
+
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const bottom =
+          window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 4;
+
+        if (bottom) {
+          setActiveSection(targets[targets.length - 1].label);
+          return;
+        }
+
+        let current = targets[0].label;
+        for (const t of targets) {
+          if (t.el.getBoundingClientRect().top <= 140) current = t.label;
+        }
+        setActiveSection(current);
+      });
+    };
+
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
+
   /* ---------------- COPY EMAIL ---------------- */
 
   const copyEmail = useCallback(async () => {
@@ -87,8 +160,8 @@ export default function Portfolio() {
       await navigator.clipboard.writeText(person.email);
       ok = true;
     } catch {
-      // Clipboard API is unavailable or was blocked — fall back to a
-      // throwaway textarea so the button still does something useful.
+      // Clipboard API unavailable or blocked — fall back to a throwaway
+      // textarea so the button still does something useful.
       const field = document.createElement("textarea");
       field.value = person.email;
       field.setAttribute("readonly", "");
@@ -116,7 +189,6 @@ export default function Portfolio() {
   /* ---------------- CUSTOM CURSOR ---------------- */
 
   useEffect(() => {
-    // Pointless (and in the way) on touch screens.
     if (window.matchMedia("(pointer: coarse)").matches) return undefined;
 
     setShowCursor(true);
@@ -125,8 +197,6 @@ export default function Portfolio() {
       const dot = cursorRef.current;
       if (!dot) return;
       dot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
-      // Keep it hidden until the pointer first moves, so it never flashes
-      // in the top-left corner on load.
       dot.style.opacity = "1";
     };
 
@@ -137,123 +207,129 @@ export default function Portfolio() {
   /* ================= RENDER ================= */
 
   return (
-    <div className="container">
-      {/* ================= LEFT ================= */}
+    <div className="shell">
+      {/* ================= SIDEBAR ================= */}
 
-      <header className="left-section">
-        <div className="hero">
-          <p className="role">{person.role}</p>
-          <p className="status">{person.status}</p>
+      <header className="sidebar">
+        <div className="sidebar-inner">
+          <p className="eyebrow">{person.role}</p>
 
-          <h1 className="title">
-            Hello, I&apos;m <br /> {person.name}
-          </h1>
+          <h1 className="name">{person.name}</h1>
 
-          <div className="intro-text">
+          <p className="status">
+            <span className="status-dot" aria-hidden="true" />
+            {person.status}
+          </p>
+
+          <div className="intro">
             <p>
-              2026 <strong>B.Tech CSE</strong> graduate (IIIT Pune). Backend
-              developer with ~1 year at <strong>Wiingy</strong> building
-              notification, VoIP call dispatch, CRM, and event pipelines on{" "}
-              <strong>Node.js</strong>, <strong>TypeScript</strong>,{" "}
-              <strong>MySQL</strong>, <strong>Redis</strong>,{" "}
-              <strong>BullMQ</strong> and <strong>AWS</strong>.
+              2026 B.Tech CSE graduate, IIIT Pune. Backend developer with ~1
+              year at <strong>Wiingy</strong> building notification, VoIP call
+              dispatch, CRM and event pipelines.
             </p>
             <p>
+              Mostly Node.js, TypeScript, MySQL, Redis, BullMQ and AWS.
               Interested in distributed systems and AI-backed backends.
             </p>
-            <p className="location">
-              <span aria-hidden="true">📍</span> {person.location}
-            </p>
           </div>
-        </div>
 
-        <nav className="nav" aria-label="Section navigation">
-          <ul>
-            {nav.map((item) => (
-              <li key={item.id} className="nav-item">
-                <span className="nav-id" aria-hidden="true">
-                  {item.id}
-                </span>
-                <span className="nav-line" aria-hidden="true" />
+          <nav className="nav" aria-label="Section navigation">
+            <ul>
+              {nav.map((item) => (
+                <li key={item.id}>
+                  {item.type === "external" ? (
+                    <a
+                      className="nav-link"
+                      href={item.target}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span className="nav-rule" aria-hidden="true" />
+                      <span className="nav-text">{item.label}</span>
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`nav-link${
+                        activeSection === item.label ? " is-active" : ""
+                      }`}
+                      onClick={() => handleNavClick(item)}
+                    >
+                      <span className="nav-rule" aria-hidden="true" />
+                      <span className="nav-text">{item.label}</span>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-                {item.type === "external" ? (
-                  <a
-                    className="nav-label"
-                    href={item.target}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {item.label}
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    className={`nav-label${
-                      activeSection === item.label ? " active" : ""
-                    }`}
-                    onClick={() => handleNavClick(item)}
-                  >
-                    {item.label}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="link-icons-row">
-          <a href={links.github} target="_blank" rel="noopener noreferrer">
-            <FaGithub className="icon" aria-hidden="true" /> GitHub
-          </a>
-          <a href={links.linkedin} target="_blank" rel="noopener noreferrer">
-            <FaLinkedin className="icon" aria-hidden="true" /> LinkedIn
-          </a>
-          <a href={`mailto:${person.email}`}>
-            <FaEnvelope className="icon" aria-hidden="true" /> Email
-          </a>
-          <a href={links.leetcode} target="_blank" rel="noopener noreferrer">
-            <SiLeetcode className="icon" aria-hidden="true" /> LeetCode
-          </a>
-          <a href={links.codechef} target="_blank" rel="noopener noreferrer">
-            <SiCodechef className="icon" aria-hidden="true" /> CodeChef
-          </a>
-          <a href={person.resumeUrl} target="_blank" rel="noopener noreferrer">
-            <FaRegFileAlt className="icon" aria-hidden="true" /> Resume
-          </a>
+          <div className="socials">
+            <a href={links.github} target="_blank" rel="noopener noreferrer">
+              <FaGithub aria-hidden="true" />
+              <span className="sr-only">GitHub</span>
+            </a>
+            <a href={links.linkedin} target="_blank" rel="noopener noreferrer">
+              <FaLinkedin aria-hidden="true" />
+              <span className="sr-only">LinkedIn</span>
+            </a>
+            <a href={links.leetcode} target="_blank" rel="noopener noreferrer">
+              <SiLeetcode aria-hidden="true" />
+              <span className="sr-only">LeetCode</span>
+            </a>
+            <a href={links.codechef} target="_blank" rel="noopener noreferrer">
+              <SiCodechef aria-hidden="true" />
+              <span className="sr-only">CodeChef</span>
+            </a>
+            <a href={`mailto:${person.email}`}>
+              <FaEnvelope aria-hidden="true" />
+              <span className="sr-only">Email</span>
+            </a>
+          </div>
         </div>
       </header>
 
-      {/* ================= RIGHT ================= */}
+      {/* ================= CONTENT ================= */}
 
-      <main className="right-section">
+      <main className="content">
+        {/* OPENING STATEMENT */}
+
+        <aside className="highlight">
+          <p className="highlight-label">{highlight.label}</p>
+          {highlight.lines.map((line) => (
+            <p key={line} className="highlight-line">
+              <Metric>{line}</Metric>
+            </p>
+          ))}
+        </aside>
+
         {/* EXPERIENCE */}
 
         <section id="experience" aria-labelledby="experience-heading">
-          <h2 id="experience-heading" className="section-title">
-            Experience
-          </h2>
+          <SectionHeading id="experience-heading">Experience</SectionHeading>
 
           {experience.map((job) => (
-            <article key={job.id} className="experience-card">
-              <div className="experience-head">
-                <h3>
-                  {job.company}{" "}
-                  <span className="company-note">({job.companyNote})</span>
-                </h3>
-                <p className="experience-meta">
-                  {job.title} · {job.type}
-                </p>
-                <p className="experience-meta dim">
-                  {job.period} · {job.location}
-                </p>
-              </div>
+            <article key={job.id} className="entry">
+              <p className="entry-meta">
+                {job.period}
+                <span className="entry-meta-sub">{job.location}</span>
+              </p>
 
-              <ul className="project-points">
-                {job.points.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
+              <div className="entry-body">
+                <h3 className="entry-title">
+                  {job.title} · {job.company}
+                  <span className="entry-note">{job.companyNote}</span>
+                </h3>
+
+                <ul className="bullets">
+                  {job.points.map((point) => (
+                    <li key={point}>
+                      <Metric>{point}</Metric>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </article>
           ))}
         </section>
@@ -261,21 +337,17 @@ export default function Portfolio() {
         {/* PROJECTS */}
 
         <section id="projects" aria-labelledby="projects-heading">
-          <h2 id="projects-heading" className="section-title">
-            Projects
-          </h2>
+          <SectionHeading id="projects-heading">Projects</SectionHeading>
 
           <div className="projects-featured">
             {featuredProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} featured />
+              <Project key={project.id} project={project} featured />
             ))}
           </div>
 
-          <h3 className="subsection-title">Other projects</h3>
-
           <div className="projects-other">
             {otherProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
+              <Project key={project.id} project={project} />
             ))}
           </div>
         </section>
@@ -283,36 +355,36 @@ export default function Portfolio() {
         {/* SKILLS */}
 
         <section id="skills" aria-labelledby="skills-heading">
-          <h2 id="skills-heading" className="section-title">
-            Skills
-          </h2>
+          <SectionHeading id="skills-heading">Skills</SectionHeading>
 
-          <div className="skills-grid">
+          <dl className="skills">
             {skills.map((group) => (
-              <div key={group.group} className="skill-group">
-                <h3 className="skill-group-title">{group.group}</h3>
-                <ul className="tech-chips">
-                  {group.items.map((item) => (
-                    <li key={item} className="chip">
-                      {item}
-                    </li>
-                  ))}
-                </ul>
+              <div key={group.group} className="skill-row">
+                <dt>{group.group}</dt>
+                <dd>
+                  <ul className="stack">
+                    {group.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </dd>
               </div>
             ))}
-          </div>
+          </dl>
         </section>
 
         {/* ACHIEVEMENTS */}
 
         <section id="achievements" aria-labelledby="achievements-heading">
-          <h2 id="achievements-heading" className="section-title">
+          <SectionHeading id="achievements-heading">
             Achievements
-          </h2>
+          </SectionHeading>
 
-          <ul className="achievements-list">
+          <ul className="achievements">
             {achievements.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}>
+                <Metric>{item}</Metric>
+              </li>
             ))}
           </ul>
         </section>
@@ -320,61 +392,59 @@ export default function Portfolio() {
         {/* EDUCATION */}
 
         <section id="education" aria-labelledby="education-heading">
-          <h2 id="education-heading" className="section-title">
-            Education
-          </h2>
+          <SectionHeading id="education-heading">Education</SectionHeading>
 
           {education.map((item) => (
-            <div key={item.id} className="education-card">
-              <h3>{item.degree}</h3>
-              <p className="experience-meta">
-                {item.school} · {item.period}
-              </p>
-            </div>
+            <article key={item.id} className="entry">
+              <p className="entry-meta">{item.period}</p>
+              <div className="entry-body">
+                <h3 className="entry-title">{item.degree}</h3>
+                <p className="entry-sub">{item.school}</p>
+              </div>
+            </article>
           ))}
         </section>
 
         {/* CONTACT */}
 
         <section id="contact" aria-labelledby="contact-heading">
-          <h2 id="contact-heading" className="section-title">
-            Contact
-          </h2>
+          <SectionHeading id="contact-heading">Contact</SectionHeading>
 
-          <div className="contact-box">
-            <p className="contact-row">
-              <span aria-hidden="true">📧</span>
-              <a href={`mailto:${person.email}`}>{person.email}</a>
-              <button type="button" onClick={copyEmail} className="copy-btn">
-                Copy
-              </button>
-              <span
-                className={`copy-toast${copied ? " visible" : ""}`}
-                role="status"
-                aria-live="polite"
-              >
-                {copied ? "Copied" : ""}
-              </span>
-            </p>
+          <p className="contact-lead">
+            Open to full-time SDE, backend and AI engineer roles. The inbox is
+            the fastest way to reach me.
+          </p>
 
+          <p className="contact-email">
+            <a href={`mailto:${person.email}`}>{person.email}</a>
+            <button type="button" onClick={copyEmail} className="copy-btn">
+              {copied ? "Copied" : "Copy"}
+            </button>
+            <span className="sr-only" role="status" aria-live="polite">
+              {copied ? "Email address copied to clipboard" : ""}
+            </span>
+          </p>
+
+          <ul className="contact-links">
             {contactLinks.map((item) => (
-              <p key={item.href} className="contact-row">
-                <span aria-hidden="true">🔗</span>
+              <li key={item.href}>
                 <a href={item.href} target="_blank" rel="noopener noreferrer">
-                  {item.label}
-                  <span className="contact-url"> — {item.text}</span>
+                  <span className="contact-label">{item.label}</span>
+                  <span className="contact-value">{item.text}</span>
                 </a>
-              </p>
+              </li>
             ))}
-
-            <p className="contact-row">
-              <span aria-hidden="true">📍</span> {person.location}
-            </p>
-          </div>
+            <li>
+              <span className="contact-label">Location</span>
+              <span className="contact-value">{person.location}</span>
+            </li>
+          </ul>
         </section>
       </main>
 
-      {showCursor && <div className="cursor-dot" ref={cursorRef} aria-hidden="true" />}
+      {showCursor && (
+        <div className="cursor-dot" ref={cursorRef} aria-hidden="true" />
+      )}
     </div>
   );
 }

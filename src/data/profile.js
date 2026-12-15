@@ -28,6 +28,18 @@ export const nav = [
   { id: "03", label: "CONTACT", type: "scroll", target: "contact" },
 ];
 
+/**
+ * Opening statement at the top of the content column. Every figure here is
+ * already claimed in `experience` below — keep it that way.
+ */
+export const highlight = {
+  label: "What I actually build",
+  lines: [
+    "The parts nobody demos: queues, retries, ring timeouts, dead-letter paths. The machinery that decides whether 68.2K+ notifications and 3,950+ calls a month land — or quietly don't.",
+    "Lately that means hybrid search, embeddings and LLM-backed pipelines that still have to behave under load.",
+  ],
+};
+
 export const experience = [
   {
     id: "wiingy",
@@ -126,6 +138,17 @@ export const skills = [
   {
     group: "Backend",
     items: ["Node.js", "Express", "FastAPI", "REST", "SSE", "WebRTC"],
+  },
+  {
+    group: "AI / GenAI",
+    items: [
+      "RAG",
+      "Vector Search",
+      "Embeddings",
+      "LLM APIs",
+      "MCP",
+      "Ollama",
+    ],
   },
   {
     group: "Data / Messaging",
