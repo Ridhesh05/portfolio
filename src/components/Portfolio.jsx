@@ -167,6 +167,17 @@ export default function Portfolio() {
           </div>
         </div>
 
+        <div className="cube-stage" aria-hidden="true">
+          <div className="cube">
+            <span className="cube-face cube-front" />
+            <span className="cube-face cube-back" />
+            <span className="cube-face cube-right" />
+            <span className="cube-face cube-left" />
+            <span className="cube-face cube-top" />
+            <span className="cube-face cube-bottom" />
+          </div>
+        </div>
+
         <nav className="nav" aria-label="Section navigation">
           <ul>
             {nav.map((item) => (

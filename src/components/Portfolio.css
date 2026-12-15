@@ -597,3 +597,229 @@
     display: none;
   }
 }
+
+/* ==========================================================
+   CUBE CONCEPT
+   Isometric grid, a rotating wireframe cube, and extruded
+   "block" cards so the whole page reads as stacked geometry.
+========================================================== */
+
+/* --- isometric grid backdrop --- */
+
+.container {
+  position: relative;
+}
+
+.container::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      30deg,
+      rgba(56, 189, 248, 0.055) 0 1px,
+      transparent 1px 58px
+    ),
+    repeating-linear-gradient(
+      -30deg,
+      rgba(56, 189, 248, 0.055) 0 1px,
+      transparent 1px 58px
+    );
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 10%, transparent 78%);
+}
+
+.left-section,
+.right-section {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- rotating wireframe cube --- */
+
+.cube-stage {
+  width: 100%;
+  height: 150px;
+  display: grid;
+  place-items: center;
+  perspective: 820px;
+  flex: none;
+}
+
+.cube {
+  position: relative;
+  width: 86px;
+  height: 86px;
+  transform-style: preserve-3d;
+  animation: cubeSpin 20s linear infinite;
+}
+
+.cube-face {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.045);
+  box-shadow: inset 0 0 22px rgba(56, 189, 248, 0.14);
+}
+
+.cube-front {
+  transform: translateZ(43px);
+}
+.cube-back {
+  transform: rotateY(180deg) translateZ(43px);
+}
+.cube-right {
+  transform: rotateY(90deg) translateZ(43px);
+}
+.cube-left {
+  transform: rotateY(-90deg) translateZ(43px);
+}
+.cube-top {
+  transform: rotateX(90deg) translateZ(43px);
+  background: rgba(56, 189, 248, 0.1);
+}
+.cube-bottom {
+  transform: rotateX(-90deg) translateZ(43px);
+}
+
+@keyframes cubeSpin {
+  from {
+    transform: rotateX(-24deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(-24deg) rotateY(360deg);
+  }
+}
+
+/* --- diamond glyph on every section heading --- */
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.section-title::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  flex: none;
+  transform: rotate(45deg);
+  background: linear-gradient(
+    135deg,
+    var(--accent) 0%,
+    var(--accent) 50%,
+    rgba(56, 189, 248, 0.3) 50%,
+    rgba(56, 189, 248, 0.3) 100%
+  );
+}
+
+/* --- extruded blocks --- */
+
+.experience-card,
+.project-card,
+.education-card,
+.skills-grid,
+.achievements-list,
+.contact-box {
+  box-shadow: 5px 5px 0 rgba(56, 189, 248, 0.09);
+  transition: transform 0.25s ease, box-shadow 0.25s ease,
+    border-color 0.25s ease, background 0.25s ease;
+}
+
+.experience-card:hover,
+.project-card:hover,
+.project-card:focus-within,
+.education-card:hover,
+.contact-box:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 9px 9px 0 rgba(56, 189, 248, 0.18);
+}
+
+.achievements-list {
+  box-shadow: 5px 5px 0 rgba(247, 223, 30, 0.1);
+}
+
+.achievements-list:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 9px 9px 0 rgba(247, 223, 30, 0.18);
+}
+
+/* --- nav numbers as little faces --- */
+
+.nav-id {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 24px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.72rem;
+  transition: transform 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.nav-item:hover .nav-id,
+.nav-item:focus-within .nav-id {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: rotate(-10deg) translateY(-2px);
+}
+
+/* --- chips get a faint bevel --- */
+
+.chip {
+  box-shadow: 2px 2px 0 rgba(56, 189, 248, 0.08);
+}
+
+/* --- motion / responsive --- */
+
+@media (prefers-reduced-motion: reduce) {
+  .cube {
+    animation: none;
+    transform: rotateX(-24deg) rotateY(-34deg);
+  }
+}
+
+@media (max-width: 1024px) {
+  .cube-stage {
+    height: 132px;
+    margin: 4px 0 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .cube-stage {
+    height: 118px;
+  }
+
+  .cube {
+    width: 68px;
+    height: 68px;
+  }
+
+  .cube-front {
+    transform: translateZ(34px);
+  }
+  .cube-back {
+    transform: rotateY(180deg) translateZ(34px);
+  }
+  .cube-right {
+    transform: rotateY(90deg) translateZ(34px);
+  }
+  .cube-left {
+    transform: rotateY(-90deg) translateZ(34px);
+  }
+  .cube-top {
+    transform: rotateX(90deg) translateZ(34px);
+  }
+  .cube-bottom {
+    transform: rotateX(-90deg) translateZ(34px);
+  }
+
+  .container::before {
+    mask-image: radial-gradient(ellipse at 50% 18%, #000 8%, transparent 62%);
+  }
+}
