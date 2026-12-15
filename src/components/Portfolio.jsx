@@ -184,7 +184,7 @@ export default function Portfolio() {
                     rel="noopener noreferrer"
                   >
                     {item.label}
-                    <span className="sr-only"> (opens the PDF in a new tab)</span>
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 ) : (
                   <button

@@ -9,8 +9,8 @@ export const person = {
   status: "Open to Full-Time SDE / Backend / AI Engineer roles",
   location: "Bengaluru, India",
   email: "ridheshchauhan7@gmail.com",
-  // TODO: drop the resume PDF into public/ with this exact filename.
-  resumeUrl: "/Ridhesh_Chauhan_Resume.pdf",
+  resumeUrl:
+    "https://drive.google.com/file/d/1rhPeileloe3LgcIKxFv3MX8zkv-l7ZE_/view?usp=share_link",
 };
 
 export const links = {
