@@ -1,9 +1,12 @@
 :root {
-  --bg: #0f0f0f;
-  --accent: #38bdf8;
-  --text: #f4f4f5;
-  --muted: #cbd5e1;
-  --dim: #9ca3af;
+  --bg: #0b0c0e;
+  --surface: #101216;
+  --line: rgba(255, 255, 255, 0.09);
+  --text: #e9ecef;
+  --muted: #9aa3ad;
+  --dim: #6b7482;
+  --accent: #56c7f5;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 *,
@@ -30,5 +33,9 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: 3px;
+}
+
+::selection {
+  background: rgba(86, 199, 245, 0.25);
 }
