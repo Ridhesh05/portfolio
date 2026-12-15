@@ -18,7 +18,6 @@ export const links = {
   linkedin: "https://linkedin.com/in/ridhesh05",
   leetcode: "https://leetcode.com/u/_Ridhesh_0529",
   codechef: "https://www.codechef.com/users/ridhesh",
-  codeforces: "https://codeforces.com/profile/rc07",
   notes: "https://engineering-behind-this.vercel.app",
 };
 

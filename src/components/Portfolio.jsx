@@ -5,7 +5,7 @@ import {
   FaLinkedin,
   FaRegFileAlt,
 } from "react-icons/fa";
-import { SiCodechef, SiCodeforces, SiLeetcode } from "react-icons/si";
+import { SiCodechef, SiLeetcode } from "react-icons/si";
 
 import "./Portfolio.css";
 import {
@@ -217,9 +217,6 @@ export default function Portfolio() {
           </a>
           <a href={links.codechef} target="_blank" rel="noopener noreferrer">
             <SiCodechef className="icon" aria-hidden="true" /> CodeChef
-          </a>
-          <a href={links.codeforces} target="_blank" rel="noopener noreferrer">
-            <SiCodeforces className="icon" aria-hidden="true" /> Codeforces
           </a>
           <a href={person.resumeUrl} target="_blank" rel="noopener noreferrer">
             <FaRegFileAlt className="icon" aria-hidden="true" /> Resume
